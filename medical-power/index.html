@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>When backup power isn&#x27;t optional | WattHour</title>
+<meta name="description" content="For households with medical equipment, a power outage isn&#x27;t an inconvenience — it&#x27;s a safety issue. These guides are written with that stakes level in…">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   WATTHOUR / design tokens
+   A site about portable power: the visual language borrows
+   from the thing itself — the segmented LED charge bar every
+   power station shows you, running from empty (amber) to
+   full (green).
+   ========================================================= */
+
+:root{
+  --ink:        #1B2127;
+  --ink-soft:   #4B535B;
+  --ink-faint:  #7B848B;
+  --paper:      #EEF2F1;
+  --card:       #FFFFFF;
+  --line:       #D7DEDC;
+  --line-soft:  #E3E8E6;
+
+  --amber:      #E8A33D;
+  --amber-dark: #B97B22;
+  --green:      #3F9142;
+  --green-dark: #2E6E31;
+  --red:        #C24B3F;
+
+  --track:      #DCE3E1;
+
+  --font-display: 'IBM Plex Sans', -apple-system, sans-serif;
+  --font-body:    'IBM Plex Sans', -apple-system, sans-serif;
+  --font-mono:    'IBM Plex Mono', 'SF Mono', monospace;
+
+  --radius: 3px;
+  --max: 1160px;
+}
+
+*, *::before, *::after{ box-sizing: border-box; }
+html{ scroll-behavior: smooth; }
+body{
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+img{ max-width: 100%; display: block; }
+a{ color: inherit; }
+h1,h2,h3,h4{
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0 0 .5em;
+  letter-spacing: -0.01em;
+}
+p{ margin: 0 0 1.1em; }
+ul,ol{ padding-left: 1.25em; }
+.container{ max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+:focus-visible{
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* eyebrow / kicker */
+.eyebrow{
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+  font-family: var(--font-mono);
+  font-size: .72rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: .9em;
+}
+.eyebrow::before{
+  content: "";
+  width: 8px; height: 8px;
+  background: var(--amber);
+  border-radius: 1px;
+  display: inline-block;
+}
+
+/* =========================================================
+   Signature component: the charge bar.
+   Used as a divider, a rating device, and the calculator
+   readout. 12 segments, fills left→right, amber→green.
+   ========================================================= */
+.charge-bar{
+  --n: 12;
+  --fill: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 3px;
+  height: 14px;
+  width: 100%;
+}
+.charge-bar span{
+  background: var(--track);
+  border-radius: 1px;
+}
+.charge-bar span.on{ background: var(--amber); }
+.charge-bar span.on.full{ background: var(--green); }
+
+.charge-divider{
+  margin: 64px 0;
+}
+.charge-divider .charge-bar{ height: 6px; opacity: .8; }
+
+/* rating meter used on review/guide cards */
+.meter{ display:flex; align-items:center; gap:12px; margin-top:10px; }
+.meter .charge-bar{ max-width: 160px; }
+.meter-label{
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* =========================================================
+   Header / nav
+   ========================================================= */
+.site-header{
+  position: sticky; top: 0; z-index: 50;
+  background: var(--ink);
+  color: #fff;
+  border-bottom: 3px solid var(--amber);
+}
+.site-header .container{
+  display:flex; align-items:center; justify-content:space-between;
+  height: 68px;
+}
+.brand{
+  display:flex; align-items:center; gap:10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  text-decoration: none;
+  color: #fff;
+}
+.brand-mark{ width: 26px; height: 26px; flex: none; }
+.brand small{
+  display:block;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: .62rem;
+  letter-spacing: .1em;
+  color: var(--amber);
+  text-transform: uppercase;
+}
+nav.primary-nav{ display:flex; align-items:center; gap: 28px; }
+nav.primary-nav a{
+  text-decoration:none;
+  font-size: .92rem;
+  color: #D9DDE1;
+  position: relative;
+  padding: 4px 0;
+}
+nav.primary-nav a:hover, nav.primary-nav a.active{ color:#fff; }
+nav.primary-nav a.active::after{
+  content:"";
+  position:absolute; left:0; right:0; bottom:-4px;
+  height: 2px; background: var(--amber);
+}
+.nav-toggle{
+  display:none;
+  background:none; border:none; color:#fff;
+  font-family: var(--font-mono); font-size: .85rem;
+  cursor:pointer; padding: 8px;
+}
+
+@media (max-width: 860px){
+  nav.primary-nav{
+    position:absolute; top: 68px; left:0; right:0;
+    background: var(--ink);
+    flex-direction: column; align-items: flex-start;
+    padding: 6px 24px 20px;
+    display: none;
+    border-bottom: 3px solid var(--amber);
+  }
+  nav.primary-nav.open{ display:flex; }
+  nav.primary-nav a{ padding: 10px 0; width:100%; border-bottom: 1px solid #2A3138; font-size: 1rem; }
+  .nav-toggle{ display:block; }
+}
+
+/* =========================================================
+   Hero
+   ========================================================= */
+.hero{
+  background: var(--ink);
+  color: #fff;
+  padding: 64px 0 88px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::after{
+  content:"";
+  position:absolute; inset:auto -10% -60% -10%;
+  height: 320px;
+  background: radial-gradient(ellipse at center, rgba(232,163,61,.16), transparent 70%);
+  pointer-events:none;
+}
+.hero-grid{
+  display:grid; grid-template-columns: 1.1fr .9fr; gap: 56px; align-items:center;
+  position:relative;
+}
+.hero h1{ font-size: clamp(2.1rem, 4vw, 3.1rem); color:#fff; max-width: 16ch; }
+.hero .lede{ font-size: 1.1rem; color:#C8CDD2; max-width: 46ch; }
+.hero-actions{ display:flex; gap:14px; margin-top: 28px; flex-wrap:wrap; }
+
+.btn{
+  display:inline-flex; align-items:center; gap:8px;
+  padding: 13px 22px;
+  font-family: var(--font-display); font-weight:600; font-size:.95rem;
+  text-decoration:none;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  cursor:pointer;
+}
+.btn-primary{ background: var(--amber); color: var(--ink); }
+.btn-primary:hover{ background:#F2B354; }
+.btn-ghost{ border-color:#454C53; color:#fff; }
+.btn-ghost:hover{ border-color:#fff; }
+
+/* mini calculator card in hero */
+.calc-card{
+  background:#fff; color: var(--ink);
+  border-radius: var(--radius);
+  padding: 26px 26px 22px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.35);
+}
+.calc-card h3{ font-size: 1rem; margin-bottom: 4px; }
+.calc-card .sub{ font-size:.85rem; color:var(--ink-soft); margin-bottom:18px; }
+.calc-row{ display:flex; align-items:center; justify-content:space-between; padding: 9px 0; border-bottom:1px solid var(--line-soft); font-size:.92rem; }
+.calc-row:last-of-type{ border-bottom:none; }
+.calc-row label{ display:flex; align-items:center; gap:8px; }
+.calc-row input[type=checkbox]{ accent-color: var(--amber); width:16px; height:16px; }
+.calc-row .watt{ font-family: var(--font-mono); color: var(--ink-soft); font-size:.82rem; }
+.calc-result{
+  margin-top: 18px; padding-top: 16px; border-top: 2px solid var(--ink);
+}
+.calc-result .big{
+  font-family: var(--font-mono); font-weight:600; font-size: 1.6rem;
+}
+.calc-result .cap{ font-family: var(--font-mono); font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft); }
+.calc-result p{ font-size:.85rem; color:var(--ink-soft); margin: 8px 0 0; }
+
+/* full calculator page: appliance table rows */
+.calc-table-head, .calc-table-row{
+  display:grid;
+  grid-template-columns: 1.6fr 1.6fr .8fr .8fr .9fr 32px;
+  gap:10px; align-items:center;
+}
+.calc-table-head{
+  font-family: var(--font-mono); font-size:.68rem; text-transform:uppercase; letter-spacing:.06em;
+  color: var(--ink-faint); padding-bottom:8px; border-bottom:1px solid var(--line);
+}
+.calc-table-row{ padding:10px 0; border-bottom:1px solid var(--line-soft); }
+.calc-field{
+  width:100%; font-family: var(--font-body); font-size:.9rem; color: var(--ink);
+  border:1px solid var(--line); border-radius: var(--radius); padding:7px 9px; background:#fff;
+}
+.calc-field.num{ font-family: var(--font-mono); }
+.calc-table-row .daily-wh{ font-family: var(--font-mono); font-size:.86rem; color: var(--ink-soft); text-align:right; }
+.calc-row-remove{
+  background:none; border:1px solid var(--line); border-radius: var(--radius); width:30px; height:30px;
+  color: var(--ink-faint); cursor:pointer; font-size:1rem; line-height:1;
+}
+.calc-row-remove:hover{ color: var(--red); border-color: var(--red); }
+.calc-result .big-row{ display:flex; gap:32px; flex-wrap:wrap; margin-top:10px; }
+.calc-result .big-row > div{ min-width:90px; }
+@media (max-width: 760px){
+  .calc-table-head{ display:none; }
+  .calc-table-row{ grid-template-columns: 1fr 1fr; grid-template-areas: "preset preset" "name name" "watts hours" "wh remove"; row-gap:8px; }
+  .calc-table-row > select{ grid-area: preset; }
+  .calc-table-row > input:nth-of-type(1){ grid-area: name; }
+  .calc-table-row > input:nth-of-type(2){ grid-area: watts; }
+  .calc-table-row > input:nth-of-type(3){ grid-area: hours; }
+  .calc-table-row > .daily-wh{ grid-area: wh; text-align:left; }
+  .calc-table-row > .calc-row-remove{ grid-area: remove; justify-self:end; }
+}
+
+@media (max-width: 860px){
+  .hero-grid{ grid-template-columns: 1fr; }
+}
+
+/* =========================================================
+   Sections / grids
+   ========================================================= */
+section{ padding: 72px 0; }
+.section-head{ display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom: 34px; flex-wrap:wrap; }
+.section-head h2{ font-size: 1.7rem; }
+.section-head .view-all{ font-family: var(--font-mono); font-size:.82rem; text-decoration:none; color: var(--ink-soft); white-space:nowrap; }
+.section-head .view-all:hover{ color: var(--ink); }
+
+.cat-grid{
+  display:grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+}
+.cat-card{
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+  text-decoration:none; color:var(--ink);
+  display:flex; flex-direction:column; gap: 10px;
+  transition: border-color .15s, transform .15s;
+}
+.cat-card:hover{ border-color: var(--amber); transform: translateY(-2px); }
+.cat-card .tag{ font-family: var(--font-mono); font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; color: var(--amber-dark); }
+.cat-card h3{ font-size: 1.15rem; margin:0; }
+.cat-card p{ font-size:.9rem; color: var(--ink-soft); margin:0; }
+.cat-card .count{ margin-top:auto; font-family: var(--font-mono); font-size:.78rem; color: var(--ink-faint); padding-top: 10px; }
+
+.art-grid{
+  display:grid; grid-template-columns: repeat(2, 1fr); gap: 24px;
+}
+.art-card{
+  background: var(--card); border:1px solid var(--line); border-radius: var(--radius);
+  padding: 22px; text-decoration:none; color:var(--ink);
+  display:flex; flex-direction:column; gap:10px;
+}
+.art-card:hover{ border-color: var(--ink); }
+.art-card .kicker{ font-family: var(--font-mono); font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); display:flex; gap:10px; }
+.art-card .kicker .intent{ color: var(--amber-dark); }
+.art-card h3{ font-size: 1.1rem; }
+.art-card p{ font-size:.88rem; color:var(--ink-soft); }
+
+/* article list rows used on category pages */
+.art-list{ display:flex; flex-direction:column; }
+.art-row{
+  display:flex; justify-content:space-between; align-items:center; gap: 18px;
+  padding: 18px 0; border-bottom:1px solid var(--line);
+  text-decoration:none; color: var(--ink);
+}
+.art-row:hover .art-row-title{ color: var(--amber-dark); }
+.art-row-title{ font-weight:600; font-size:1rem; }
+.art-row-meta{ font-family: var(--font-mono); font-size:.72rem; color: var(--ink-soft); text-transform:uppercase; letter-spacing:.06em; margin-top:4px;}
+.art-row-status{
+  font-family: var(--font-mono); font-size:.7rem; letter-spacing:.06em; text-transform:uppercase;
+  padding: 4px 9px; border-radius: 20px; white-space:nowrap;
+}
+.status-live{ background:#E4F1E4; color: var(--green-dark); }
+.status-soon{ background:#F1EFEA; color: var(--ink-faint); }
+
+/* =========================================================
+   Ad slots — clearly labeled so you can drop AdSense units in.
+   ========================================================= */
+.ad-slot{
+  border: 1px dashed #B7C0BD;
+  background: repeating-linear-gradient(135deg, #E5EAE8, #E5EAE8 10px, #DEE4E1 10px, #DEE4E1 20px);
+  border-radius: var(--radius);
+  min-height: 100px;
+  display:flex; align-items:center; justify-content:center;
+  font-family: var(--font-mono); font-size:.72rem; letter-spacing:.08em; text-transform:uppercase;
+  color: var(--ink-faint);
+  margin: 40px 0;
+}
+.ad-slot.leaderboard{ min-height: 90px; }
+.ad-slot.rectangle{ min-height: 250px; max-width: 336px; margin-left:auto; margin-right:auto; }
+.ad-slot.in-article{ min-height: 120px; }
+
+/* =========================================================
+   Article page
+   ========================================================= */
+.article-hero{ background: var(--card); border-bottom:1px solid var(--line); padding: 48px 0 40px; }
+.breadcrumb{ font-family: var(--font-mono); font-size:.75rem; color: var(--ink-soft); margin-bottom:18px; }
+.breadcrumb a{ text-decoration:none; color:var(--ink-soft); }
+.breadcrumb a:hover{ color: var(--ink); }
+.article-hero h1{ font-size: clamp(1.8rem, 3.4vw, 2.5rem); max-width: 26ch; }
+.article-meta{ display:flex; gap: 18px; flex-wrap:wrap; margin-top: 18px; font-family: var(--font-mono); font-size:.78rem; color: var(--ink-soft); }
+.article-meta span{ display:flex; align-items:center; gap:6px; }
+.byline{
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  color: var(--ink-soft);
+  margin: 14px 0 0;
+}
+.byline a{ color: var(--ink); text-decoration: underline; }
+.byline a:hover{ color: var(--amber-dark); }
+
+/* FAQ block */
+.faq-item{ border-top: 1px solid var(--line); padding: 18px 0; }
+.faq-item:last-child{ border-bottom: 1px solid var(--line); }
+.faq-item h3{ font-size: 1.02rem; margin: 0 0 .5em; }
+.faq-item p{ font-size: .97rem; }
+
+.article-body{ max-width: 740px; padding: 48px 24px 0; margin: 0 auto; }
+.article-body h2{ font-size: 1.45rem; margin-top: 2em; }
+.article-body h3{ font-size: 1.15rem; margin-top: 1.6em; }
+.article-body p, .article-body li{ font-size: 1.03rem; color: var(--ink); }
+.article-body .lede{ font-size: 1.15rem; color: var(--ink-soft); }
+.article-body table{ width:100%; border-collapse:collapse; margin: 1.6em 0; font-size:.94rem; }
+.article-body th, .article-body td{ border:1px solid var(--line); padding: 10px 12px; text-align:left; }
+.article-body th{ background:#F4F6F5; font-family: var(--font-mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; }
+.callout{
+  background: #FBF3E4; border-left: 3px solid var(--amber);
+  padding: 18px 20px; border-radius: 0 var(--radius) var(--radius) 0;
+  margin: 1.8em 0; font-size:.96rem;
+}
+.callout.safety{ background:#FBEDEB; border-left-color: var(--red); }
+.callout .callout-label{ font-family: var(--font-mono); font-size:.7rem; text-transform:uppercase; letter-spacing:.08em; display:block; margin-bottom:6px; color: var(--ink-soft); }
+
+.internal-links{
+  max-width: 740px; margin: 56px auto 0; padding: 0 24px;
+}
+.internal-links h4{ font-family: var(--font-mono); font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color: var(--ink-soft); margin-bottom: 14px; }
+.internal-links ul{ list-style:none; padding:0; display:grid; gap:10px; }
+.internal-links a{ text-decoration:none; color: var(--ink); font-weight:600; border-bottom: 1px solid var(--line); display:block; padding-bottom:10px; }
+.internal-links a:hover{ color: var(--amber-dark); }
+.internal-links a::after{ content: " →"; }
+
+/* =========================================================
+   Footer
+   ========================================================= */
+.site-footer{ background: var(--ink); color:#C8CDD2; padding: 56px 0 32px; margin-top: 80px; }
+.footer-grid{ display:grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 32px; }
+.footer-grid h5{ color:#fff; font-family: var(--font-mono); font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; margin-bottom: 14px; }
+.footer-grid ul{ list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:9px; }
+.footer-grid a{ text-decoration:none; color:#C8CDD2; font-size:.88rem; }
+.footer-grid a:hover{ color:#fff; }
+.footer-bottom{
+  max-width: var(--max); margin: 44px auto 0; padding: 20px 24px 0 24px;
+  border-top: 1px solid #333B42;
+  font-size:.78rem; color: var(--ink-faint);
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;
+}
+@media (max-width: 860px){
+  .footer-grid{ grid-template-columns: repeat(2,1fr); }
+  .cat-grid{ grid-template-columns: repeat(2,1fr); }
+  .art-grid{ grid-template-columns: 1fr; }
+}
+@media (max-width: 560px){
+  .cat-grid{ grid-template-columns: 1fr; }
+  .footer-grid{ grid-template-columns: 1fr 1fr; }
+}
+
+
+/* ---- SPA routing ---- */
+.page{ display:none; }
+.page.active{ display:block; }
+
+@media (max-width:640px){ .article-body table{ display:block; max-width:100%; overflow-x:auto; } }
+</style>
+<link rel="canonical" href="https://watthour.site/medical-power/">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4227857767847458" crossorigin="anonymous"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="container">
+    <a href="/" class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="2" y="7" width="17" height="10" rx="1.5" stroke="#E8A33D" stroke-width="1.6"/>
+        <rect x="20" y="10" width="2" height="4" rx="0.5" fill="#E8A33D"/>
+        <path d="M12 9L9 12.3H11.3L10 15L14 11.3H11.7L12 9Z" fill="#E8A33D"/>
+      </svg>
+      <span>WattHour<small>Home Power Guide</small></span>
+    </a>
+    <button class="nav-toggle" aria-label="Toggle navigation">MENU</button>
+    <nav class="primary-nav">
+      <a href="/calculator/">Calculator</a>
+      <a href="/buying-guides/">Buying Guides</a>
+      <a href="/home-backup/">Home Backup</a>
+      <a href="/camping-outdoor/">Camping</a>
+      <a href="/rv-van-life/">RV &amp; Van Life</a>
+      <a href="/medical-power/">Medical Power</a>
+      <a href="/solar-off-grid/">Solar &amp; Off-Grid</a>
+      <a href="/guides/">Guides</a>
+    </nav>
+  </div>
+</header>
+<main>
+<section class="page active" data-route="/medical-power">
+<section style="padding-top:48px; padding-bottom:24px;">
+  <div class="container">
+    <p class="eyebrow">Medical & Accessibility</p>
+    <h1 style="font-size:clamp(1.9rem,3.4vw,2.6rem); max-width:26ch;">When backup power isn't optional</h1>
+    <p style="max-width:640px; font-size:1.05rem; color:var(--ink-soft);">For households with medical equipment, a power outage isn't an inconvenience — it's a safety issue. These guides are written with that stakes level in mind: conservative sizing, real safety margins, and a bias toward telling you to also have a professionally installed backup plan, not just a battery in a closet.</p>
+  </div>
+</section>
+
+<section style="padding-top:8px;">
+  <div class="container">
+    <div class="art-list">
+      <a href="/medical-power/how-to-build-a-medical-emergency-power-backup-plan/" class="art-row">
+        <div>
+          <div class="art-row-title">How to Build a Medical Emergency Power Backup Plan</div>
+          <div class="art-row-meta">Medical Power · Informational</div>
+        </div>
+        <span class="art-row-status status-live">Live</span>
+      </a>
+      <a href="/medical-power/portable-power-for-wheelchair-and-mobility-scooter-charging/" class="art-row">
+        <div>
+          <div class="art-row-title">Portable Power for Wheelchair and Mobility Scooter Charging</div>
+          <div class="art-row-meta">Medical Power · Informational</div>
+        </div>
+        <span class="art-row-status status-live">Live</span>
+      </a>
+      <a href="/buying-guides/best-power-station-for-cpap-machines/" class="art-row">
+        <div>
+          <div class="art-row-title">Best Power Station for CPAP Machines During a Power Outage</div>
+          <div class="art-row-meta">Buying Guides · Commercial</div>
+        </div>
+        <span class="art-row-status status-live">Live</span>
+      </a>
+      <a href="/camping-outdoor/how-to-power-a-cpap-machine-while-camping/" class="art-row">
+        <div>
+          <div class="art-row-title">How to Power a CPAP Machine While Camping</div>
+          <div class="art-row-meta">Camping · Informational</div>
+        </div>
+        <span class="art-row-status status-live">Live</span>
+      </a>
+    </div>
+  </div>
+</section>
+</section>
+
+</main>
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <a href="/" class="brand" style="margin-bottom:14px;">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="2" y="7" width="17" height="10" rx="1.5" stroke="#E8A33D" stroke-width="1.6"/>
+          <rect x="20" y="10" width="2" height="4" rx="0.5" fill="#E8A33D"/>
+          <path d="M12 9L9 12.3H11.3L10 15L14 11.3H11.7L12 9Z" fill="#E8A33D"/>
+        </svg>
+        <span>WattHour</span>
+      </a>
+      <p style="font-size:.85rem; max-width:32ch; color:#8B939A;">Independent, use-case-first guides to portable power stations, solar generators, and home backup power.</p>
+    </div>
+    <div>
+      <h5>Guides</h5>
+      <ul>
+        <li><a href="/home-backup/">Home Backup</a></li>
+        <li><a href="/camping-outdoor/">Camping</a></li>
+        <li><a href="/rv-van-life/">RV &amp; Van Life</a></li>
+      </ul>
+    </div>
+    <div>
+      <h5>By Need</h5>
+      <ul>
+        <li><a href="/medical-power/">Medical Power</a></li>
+        <li><a href="/solar-off-grid/">Solar &amp; Off-Grid</a></li>
+      </ul>
+    </div>
+    <div>
+      <h5>Resources</h5>
+      <ul>
+        <li><a href="/guides/">How-To Guides</a></li>
+        <li><a href="/buying-guides/">Buying Guides</a></li>
+      </ul>
+    </div>
+    <div>
+      <h5>Site</h5>
+      <ul>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/methodology/">Methodology</a></li>
+        <li><a href="/contact/">Contact</a></li>
+        <li><a href="/privacy-policy/">Privacy Policy</a></li>
+        <li><a href="/affiliate-disclosure/">Affiliate Disclosure</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 WattHour. All specs and prices should be verified with the manufacturer before purchase.</span>
+    <span>Not affiliated with Jackery, EcoFlow, Bluetti, Anker, or Goal Zero.</span>
+  </div>
+</footer>
+
+<script>
+
+var ROUTE_TITLES = {};
+
+document.addEventListener('DOMContentLoaded', function () {
+
+  var toggle = document.querySelector('.nav-toggle');
+  var nav = document.querySelector('.primary-nav');
+  if (toggle && nav) {
+    toggle.addEventListener('click', function () {
+      nav.classList.toggle('open');
+      toggle.textContent = nav.classList.contains('open') ? 'CLOSE' : 'MENU';
+    });
+  }
+
+  document.querySelectorAll('.charge-bar[data-fill]').forEach(renderChargeBar);
+  document.querySelectorAll('.calc-checks').forEach(function(checksEl) {
+    initCalcWidget(checksEl.closest('.calc-card'));
+  });
+  initFullCalculator();
+});
+
+function renderChargeBar(el) {
+  var n = parseInt(el.dataset.n || '12', 10);
+  var fill = parseInt(el.dataset.fill || '0', 10);
+  setChargeBarSegments(el, n);
+  setChargeBar(el, fill);
+}
+function setChargeBarSegments(el, n) {
+  el.style.setProperty('--n', n);
+  el.innerHTML = '';
+  for (var i = 0; i < n; i++) { el.appendChild(document.createElement('span')); }
+}
+function setChargeBar(el, pct) {
+  var segs = el.querySelectorAll('span');
+  var n = segs.length || 12;
+  var litCount = Math.round((pct / 100) * n);
+  segs.forEach(function (s, i) {
+    s.classList.remove('on', 'full');
+    if (i < litCount) {
+      s.classList.add('on');
+      if (pct >= 90) s.classList.add('full');
+    }
+  });
+}
+
+function initCalcWidget(card) {
+  if (!card) return;
+  var checksWrap = card.querySelector('.calc-checks');
+  var hoursInput = card.querySelector('.calc-hours');
+  var resultWh = card.querySelector('.calc-result-wh');
+  var resultNote = card.querySelector('.calc-result-note');
+  var resultBar = card.querySelector('.calc-result-bar');
+  if (!checksWrap || !hoursInput || !resultWh) return;
+
+  if (resultBar) setChargeBarSegments(resultBar, parseInt(resultBar.dataset.n || '12', 10));
+
+  function update() {
+    var checked = checksWrap.querySelectorAll('input[type=checkbox]:checked');
+    var totalWatts = 0;
+    checked.forEach(function (c) { totalWatts += parseInt(c.dataset.watts, 10); });
+    var hours = parseFloat(hoursInput.value) || 8;
+    var rawWh = totalWatts * hours;
+    var usableWh = totalWatts > 0 ? Math.ceil((rawWh / 0.85) / 50) * 50 : 0;
+
+    resultWh.textContent = usableWh > 0 ? usableWh.toLocaleString() + ' Wh' : '— Wh';
+    if (resultNote) {
+      resultNote.textContent = usableWh > 0
+        ? totalWatts + 'W running load for ' + hours + ' hours, with headroom for battery efficiency losses.'
+        : 'Select what you need to power to see a recommended capacity.';
+    }
+    var pct = Math.min(100, Math.round((usableWh / 3000) * 100));
+    if (resultBar) setChargeBar(resultBar, pct);
+  }
+
+  checksWrap.addEventListener('change', update);
+  hoursInput.addEventListener('input', update);
+  update();
+}
+
+/* =========================================================
+   Full appliance / cost / runtime calculator (/calculator)
+   ========================================================= */
+var APPLIANCE_PRESETS = [
+  { name: 'Wi-Fi router & modem', watts: 10 },
+  { name: 'Refrigerator (running load)', watts: 150 },
+  { name: 'Chest freezer (running load)', watts: 100 },
+  { name: 'CPAP machine', watts: 40 },
+  { name: 'LED lighting (per lamp)', watts: 10 },
+  { name: 'Laptop', watts: 60 },
+  { name: 'Phone charger', watts: 10 },
+  { name: 'Box fan', watts: 45 },
+  { name: 'Television (LED, 42–55")', watts: 100 },
+  { name: 'Window AC unit (running load)', watts: 900 },
+  { name: 'Microwave', watts: 1000 },
+  { name: 'Coffee maker', watts: 900 },
+  { name: 'Sump pump (running load)', watts: 800 },
+  { name: 'Space heater', watts: 1500 },
+  { name: 'Custom appliance', watts: null }
+];
+
+function buildPresetOptions(selectedIdx) {
+  return APPLIANCE_PRESETS.map(function (p, i) {
+    return '<option value="' + i + '"' + (i === selectedIdx ? ' selected' : '') + '>' + p.name + '</option>';
+  }).join('');
+}
+
+function calcRowHTML(presetIdx, hours) {
+  var preset = APPLIANCE_PRESETS[presetIdx];
+  var watts = preset.watts === null ? '' : preset.watts;
+  return '' +
+    '<div class="calc-table-row">' +
+      '<select class="calc-field row-preset">' + buildPresetOptions(presetIdx) + '</select>' +
+      '<input type="text" class="calc-field row-name" value="' + preset.name + '">' +
+      '<input type="number" class="calc-field num row-watts" value="' + watts + '" min="0" placeholder="watts">' +
+      '<input type="number" class="calc-field num row-hours" value="' + hours + '" min="0" max="24" step="0.5">' +
+      '<span class="daily-wh">— Wh</span>' +
+      '<button type="button" class="calc-row-remove" aria-label="Remove">×</button>' +
+    '</div>';
+}
+
+function initFullCalculator() {
+  var rowsWrap = document.getElementById('calc-appliance-rows');
+  if (!rowsWrap) return;
+
+  var addBtn = document.getElementById('calc-add-row');
+  var rateInput = document.getElementById('calc-rate');
+  var capSelect = document.getElementById('calc-capacity-select');
+  var capCustomRow = document.getElementById('calc-capacity-custom-row');
+  var capCustomInput = document.getElementById('calc-capacity-custom');
+  var effInput = document.getElementById('calc-efficiency');
+
+  var costDayEl = document.getElementById('calc-cost-day');
+  var costMonthEl = document.getElementById('calc-cost-month');
+  var costYearEl = document.getElementById('calc-cost-year');
+  var costNoteEl = document.getElementById('calc-cost-note');
+  var runtimeResultEl = document.getElementById('calc-runtime-result');
+  var runtimeNoteEl = document.getElementById('calc-runtime-note');
+  var runtimeBar = document.getElementById('calc-runtime-bar');
+  var runtimeBarLabel = document.getElementById('calc-runtime-bar-label');
+
+  if (runtimeBar) setChargeBarSegments(runtimeBar, 12);
+
+  // Seed with three realistic default rows.
+  rowsWrap.innerHTML =
+    calcRowHTML(0, 24) +   // Wi-Fi router, 24h/day
+    calcRowHTML(1, 24) +   // Refrigerator, 24h/day
+    calcRowHTML(5, 4);     // Laptop, 4h/day
+
+  function currentCapacity() {
+    if (capSelect.value === 'custom') return parseFloat(capCustomInput.value) || 0;
+    return parseFloat(capSelect.value) || 0;
+  }
+
+  function update() {
+    var rows = rowsWrap.querySelectorAll('.calc-table-row');
+    var totalDailyWh = 0;
+    var totalWatts = 0;
+    var anyValid = false;
+
+    rows.forEach(function (row) {
+      var watts = parseFloat(row.querySelector('.row-watts').value) || 0;
+      var hours = parseFloat(row.querySelector('.row-hours').value) || 0;
+      var dailyWh = watts * hours;
+      var dailyWhEl = row.querySelector('.daily-wh');
+      if (watts > 0) {
+        dailyWhEl.textContent = Math.round(dailyWh).toLocaleString() + ' Wh';
+        anyValid = true;
+      } else {
+        dailyWhEl.textContent = '— Wh';
+      }
+      totalDailyWh += dailyWh;
+      totalWatts += watts;
+    });
+
+    // Cost
+    var rate = parseFloat(rateInput.value) || 0;
+    var costDay = (totalDailyWh / 1000) * rate;
+    costDayEl.textContent = '$' + costDay.toFixed(2);
+    costMonthEl.textContent = '$' + (costDay * 30).toFixed(2);
+    costYearEl.textContent = '$' + (costDay * 365).toFixed(0);
+    costNoteEl.textContent = anyValid
+      ? 'Based on ' + Math.round(totalDailyWh).toLocaleString() + ' Wh/day combined, at $' + rate.toFixed(2) + '/kWh.'
+      : 'Add an appliance above to see its cost.';
+
+    // Runtime
+    var capacity = currentCapacity();
+    var eff = Math.min(100, Math.max(0, parseFloat(effInput.value) || 0)) / 100;
+    var usableWh = capacity * eff;
+    if (totalWatts > 0 && usableWh > 0) {
+      var hoursRuntime = usableWh / totalWatts;
+      runtimeResultEl.textContent = (hoursRuntime >= 10 ? Math.round(hoursRuntime) : hoursRuntime.toFixed(1)) + ' hours';
+      runtimeNoteEl.textContent = Math.round(usableWh).toLocaleString() + ' usable Wh ÷ ' + Math.round(totalWatts).toLocaleString() + 'W combined load.';
+      var pctOf24 = Math.min(100, (hoursRuntime / 24) * 100);
+      if (runtimeBar) setChargeBar(runtimeBar, pctOf24);
+      if (runtimeBarLabel) runtimeBarLabel.textContent = hoursRuntime >= 24 ? (hoursRuntime / 24).toFixed(1) + ' days' : 'of a 24-hour day';
+    } else {
+      runtimeResultEl.textContent = '— hours';
+      runtimeNoteEl.textContent = 'Add an appliance above to see an estimated runtime.';
+      if (runtimeBar) setChargeBar(runtimeBar, 0);
+    }
+  }
+
+  rowsWrap.addEventListener('change', function (e) {
+    if (e.target.classList.contains('row-preset')) {
+      var row = e.target.closest('.calc-table-row');
+      var preset = APPLIANCE_PRESETS[parseInt(e.target.value, 10)];
+      row.querySelector('.row-name').value = preset.name;
+      if (preset.watts !== null) row.querySelector('.row-watts').value = preset.watts;
+    }
+    update();
+  });
+  rowsWrap.addEventListener('input', update);
+  rowsWrap.addEventListener('click', function (e) {
+    if (e.target.classList.contains('calc-row-remove')) {
+      var row = e.target.closest('.calc-table-row');
+      if (rowsWrap.querySelectorAll('.calc-table-row').length > 1) row.remove();
+      update();
+    }
+  });
+
+  if (addBtn) {
+    addBtn.addEventListener('click', function () {
+      rowsWrap.insertAdjacentHTML('beforeend', calcRowHTML(APPLIANCE_PRESETS.length - 1, 4));
+      update();
+    });
+  }
+  if (rateInput) rateInput.addEventListener('input', update);
+  if (effInput) effInput.addEventListener('input', update);
+  if (capSelect) {
+    capSelect.addEventListener('change', function () {
+      capCustomRow.style.display = capSelect.value === 'custom' ? 'flex' : 'none';
+      update();
+    });
+  }
+  if (capCustomInput) capCustomInput.addEventListener('input', update);
+
+  update();
+}
+
+</script>
+</body>
+</html>
